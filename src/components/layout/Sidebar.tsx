@@ -1,9 +1,9 @@
 import React from 'react';
-import { Globe2, Activity, Zap, ShieldAlert, Settings } from 'lucide-react';
+import { Globe2, Activity, Zap, ShieldAlert, Settings, Cpu } from 'lucide-react';
 import { useSimulationStore } from '../../store/useSimulationStore';
 
 export const Sidebar: React.FC = () => {
-  const { globalRiskScore, events } = useSimulationStore();
+  const { globalRiskScore, events, viewMode, setViewMode, isAutoResponseActive } = useSimulationStore();
   const activeEventsCount = events.filter(e => e.status === 'active').length;
 
   return (
@@ -14,7 +14,19 @@ export const Sidebar: React.FC = () => {
       </div>
 
       <nav className="flex-1 p-4 flex flex-col gap-2">
-        <SidebarItem icon={<Activity size={20} />} label="Live Map" active />
+        <SidebarItem 
+          icon={<Activity size={20} />} 
+          label="Live Map" 
+          active={viewMode === 'live_map'} 
+          onClick={() => setViewMode('live_map')}
+        />
+        <SidebarItem 
+          icon={<Cpu size={20} />} 
+          label="Resilience Engine" 
+          active={viewMode === 'war_room'} 
+          onClick={() => setViewMode('war_room')}
+          pulse={isAutoResponseActive}
+        />
         <SidebarItem icon={<Zap size={20} />} label="Simulations" />
         <SidebarItem icon={<ShieldAlert size={20} />} label="Risk Analysis" alertCount={activeEventsCount} />
       </nav>
@@ -35,8 +47,26 @@ export const Sidebar: React.FC = () => {
   );
 };
 
-const SidebarItem = ({ icon, label, active = false, alertCount = 0 }: { icon: React.ReactNode, label: string, active?: boolean, alertCount?: number }) => (
-  <button className={`flex items-center justify-between w-full p-3 rounded-lg transition-all cursor-pointer border-none bg-transparent ${active ? 'text-amber' : 'text-secondary hover:text-white'}`} style={{ backgroundColor: active ? 'rgba(245, 158, 11, 0.1)' : 'transparent' }}>
+const SidebarItem = ({ 
+  icon, 
+  label, 
+  active = false, 
+  alertCount = 0, 
+  onClick,
+  pulse = false 
+}: { 
+  icon: React.ReactNode, 
+  label: string, 
+  active?: boolean, 
+  alertCount?: number,
+  onClick?: () => void,
+  pulse?: boolean
+}) => (
+  <button 
+    onClick={onClick}
+    className={`flex items-center justify-between w-full p-3 rounded-lg transition-all cursor-pointer border-none bg-transparent ${active ? 'text-amber' : 'text-secondary hover:text-white'} ${pulse ? 'animate-pulse' : ''}`} 
+    style={{ backgroundColor: active ? 'rgba(245, 158, 11, 0.1)' : 'transparent' }}
+  >
     <div className="flex items-center gap-3">
       {icon}
       <span className="font-medium text-sm">{label}</span>

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 export type EventStatus = 'active' | 'resolved';
 export type EventType = 'weather' | 'geopolitical' | 'port_strike' | 'economic';
+export type ViewMode = 'live_map' | 'war_room';
 
 export interface Location {
   id: string;
@@ -32,15 +33,69 @@ export interface DisruptionEvent {
   severity: number; // 1 to 5
 }
 
+// Resilience Engine Types
+export type NodeType = 'trigger' | 'action' | 'condition';
+
+export interface StrategyNode {
+  id: string;
+  type: NodeType;
+  label: string;
+  x: number;
+  y: number;
+  config: {
+    eventType?: EventType;
+    severityThreshold?: number;
+    action?: 'reroute' | 'buffer' | 'capacity_boost' | 'shutdown';
+    targetId?: string; // Location or Route ID
+    impact?: number; // Cost or Benefit
+  };
+}
+
+export interface StrategyEdge {
+  id: string;
+  sourceId: string;
+  targetId: string;
+}
+
+export interface ExecutionLog {
+  id: string;
+  timestamp: Date;
+  nodeId: string;
+  message: string;
+  cost: number;
+}
+
 interface SimulationState {
   locations: Location[];
   routes: Route[];
   events: DisruptionEvent[];
+  viewMode: ViewMode;
   timeMultiplier: number;
   globalRiskScore: number;
+  
+  // Resilience Engine State
+  strategies: {
+    nodes: StrategyNode[];
+    edges: StrategyEdge[];
+  };
+  treasury: number;
+  executionLogs: ExecutionLog[];
+  isAutoResponseActive: boolean;
+
+  // Actions
   addEvent: (event: Omit<DisruptionEvent, 'id' | 'timestamp' | 'status'>) => void;
   resolveEvent: (id: string) => void;
+  setViewMode: (mode: ViewMode) => void;
   setTimeMultiplier: (multiplier: number) => void;
+  
+  // Strategy Actions
+  addNode: (node: StrategyNode) => void;
+  updateNode: (id: string, updates: Partial<StrategyNode>) => void;
+  removeNode: (id: string) => void;
+  addEdge: (edge: StrategyEdge) => void;
+  removeEdge: (id: string) => void;
+  toggleAutoResponse: () => void;
+  runStrategyIteration: () => void;
 }
 
 const initialLocations: Location[] = [
@@ -61,19 +116,29 @@ const initialRoutes: Route[] = [
   { id: 'rt-6', sourceId: 'loc-6', targetId: 'loc-3', status: 'normal', volume: 0.8 }, // Tokyo -> LA
 ];
 
-export const useSimulationStore = create<SimulationState>((set) => ({
+export const useSimulationStore = create<SimulationState>((set, get) => ({
   locations: initialLocations,
   routes: initialRoutes,
   events: [],
+  viewMode: 'live_map',
   timeMultiplier: 1,
-  globalRiskScore: 12, // Arbitrary starting score out of 100
+  globalRiskScore: 12,
+
+  // Initial Resilience State
+  strategies: {
+    nodes: [],
+    edges: []
+  },
+  treasury: 1000000, // $1M starting budget
+  executionLogs: [],
+  isAutoResponseActive: false,
 
   addEvent: (eventData) => set((state) => {
     const newEvent: DisruptionEvent = {
-      ...eventData,
-      id: `evt-${Date.now()}`,
-      timestamp: new Date(),
-      status: 'active'
+        ...eventData,
+        id: `evt-${Date.now()}`,
+        timestamp: new Date(),
+        status: 'active'
     };
 
     // Update affected locations
@@ -108,9 +173,7 @@ export const useSimulationStore = create<SimulationState>((set) => ({
       e.id === id ? { ...e, status: 'resolved' as any } : e
     );
 
-    // Re-evaluate routes and locations based on remaining active events
     const activeEvents = updatedEvents.filter(e => e.status === 'active');
-    
     const activeLocs = new Set(activeEvents.flatMap(e => e.affectedLocationIds));
     const activeRts = new Set(activeEvents.flatMap(e => e.affectedRouteIds));
 
@@ -132,5 +195,84 @@ export const useSimulationStore = create<SimulationState>((set) => ({
     };
   }),
 
-  setTimeMultiplier: (timeMultiplier) => set({ timeMultiplier })
+  setViewMode: (viewMode) => set({ viewMode }),
+  setTimeMultiplier: (timeMultiplier) => set({ timeMultiplier }),
+
+  // Resilience Engine Actions
+  addNode: (node) => set((state) => ({
+    strategies: { ...state.strategies, nodes: [...state.strategies.nodes, node] }
+  })),
+
+  updateNode: (id, updates) => set((state) => ({
+    strategies: {
+      ...state.strategies,
+      nodes: state.strategies.nodes.map(n => n.id === id ? { ...n, ...updates } : n)
+    }
+  })),
+
+  removeNode: (id) => set((state) => ({
+    strategies: {
+      nodes: state.strategies.nodes.filter(n => n.id !== id),
+      edges: state.strategies.edges.filter(e => e.sourceId !== id && e.targetId !== id)
+    }
+  })),
+
+  addEdge: (edge) => set((state) => ({
+    strategies: { ...state.strategies, edges: [...state.strategies.edges, edge] }
+  })),
+
+  removeEdge: (id) => set((state) => ({
+    strategies: { ...state.strategies, edges: state.strategies.edges.filter(e => e.id !== id) }
+  })),
+
+  toggleAutoResponse: () => set((state) => ({ isAutoResponseActive: !state.isAutoResponseActive })),
+
+  runStrategyIteration: () => set((state) => {
+    if (!state.isAutoResponseActive || state.events.length === 0) return state;
+
+    const activeEvents = state.events.filter(e => e.status === 'active');
+    const newLogs: ExecutionLog[] = [];
+    let budgetImpact = 0;
+    let riskReduction = 0;
+
+    // Simple evaluation engine:
+    // For each active event, check if any 'trigger' node matches
+    activeEvents.forEach(event => {
+       const matchingTriggers = state.strategies.nodes.filter(n => 
+         n.type === 'trigger' && 
+         n.config.eventType === event.type && 
+         event.severity >= (n.config.severityThreshold || 0)
+       );
+
+       matchingTriggers.forEach(trigger => {
+         // Find connected actions
+         const connectedEdges = state.strategies.edges.filter(e => e.sourceId === trigger.id);
+         connectedEdges.forEach(edge => {
+           const actionNode = state.strategies.nodes.find(n => n.id === edge.targetId && n.type === 'action');
+           if (actionNode) {
+             const cost = 50000 * (event.severity / 2); // Mock cost
+             if (state.treasury >= cost) {
+                budgetImpact += cost;
+                riskReduction += 2; // Fixed reduction per action for now
+                newLogs.push({
+                  id: `log-${Date.now()}-${Math.random()}`,
+                  timestamp: new Date(),
+                  nodeId: actionNode.id,
+                  message: `Auto-Response: Executing ${actionNode.label} for ${event.title}`,
+                  cost
+                });
+             }
+           }
+         });
+       });
+    });
+
+    if (newLogs.length === 0) return state;
+
+    return {
+      treasury: state.treasury - budgetImpact,
+      globalRiskScore: Math.max(0, state.globalRiskScore - riskReduction),
+      executionLogs: [...newLogs, ...state.executionLogs].slice(0, 50)
+    };
+  })
 }));

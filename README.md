@@ -25,7 +25,7 @@ ChronoVerse is a state-of-the-art interactive telemetry dashboard designed for h
 * **Styling:** Custom Vanilla CSS with CSS Variables
 * **Icons:** `lucide-react`
 
-## 🚀 Getting Started
+## Getting Started
 
 To run the simulation platform locally:
 
