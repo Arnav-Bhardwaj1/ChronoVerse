@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { AlertCircle, Target, ZapOff, Coins, ShieldCheck } from 'lucide-react';
+import { OracleForecast } from './OracleForecast';
 import { useSimulationStore } from '../../store/useSimulationStore';
 
 export const RiskAnalytics: React.FC = () => {
@@ -119,6 +120,8 @@ export const RiskAnalytics: React.FC = () => {
            </div>
          )}
       </div>
+
+      <OracleForecast />
     </div>
   );
 };

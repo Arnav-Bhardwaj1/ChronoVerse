@@ -4,6 +4,7 @@ import { WorldMap } from './components/map/WorldMap';
 import { SimulatorPanel } from './components/simulator/SimulatorPanel';
 import { RiskAnalytics } from './components/dashboard/RiskAnalytics';
 import { WarRoomView } from './components/resilience/WarRoomView';
+import { ChronoTimeline } from './components/simulator/ChronoTimeline';
 import { useSimulationStore } from './store/useSimulationStore';
 
 function App() {
@@ -22,6 +23,15 @@ function App() {
     return () => clearInterval(interval);
   }, [isAutoResponseActive, runStrategyIteration]);
 
+  // Snapshot telemetry Loop
+  useEffect(() => {
+    const interval = setInterval(() => {
+      useSimulationStore.getState().takeSnapshot();
+    }, 10000); // Take snapshot every 10s
+
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <AppLayout>
       {viewMode === 'live_map' ? (
@@ -39,6 +49,8 @@ function App() {
               <RiskAnalytics />
             </div>
           </div>
+          
+          <ChronoTimeline />
         </>
       ) : (
         <WarRoomView />

@@ -65,6 +65,24 @@ export interface ExecutionLog {
   cost: number;
 }
 
+export interface SimulationSnapshot {
+  timestamp: Date;
+  locations: Location[];
+  routes: Route[];
+  events: DisruptionEvent[];
+  globalRiskScore: number;
+  treasury: number;
+  executionLogs: ExecutionLog[];
+}
+
+export interface ForecastModel {
+  meanRisk: number;
+  worstCaseRisk: number;
+  bestCaseRisk: number;
+  insolvencyProbability: number; // 0 to 1
+  timeHorizonDays: number;
+}
+
 interface SimulationState {
   locations: Location[];
   routes: Route[];
@@ -82,6 +100,14 @@ interface SimulationState {
   executionLogs: ExecutionLog[];
   isAutoResponseActive: boolean;
 
+  // Chrono-Oracle & Chaos state
+  history: SimulationSnapshot[];
+  chaosMode: {
+    isActive: boolean;
+    activeAnomalies: string[]; // 'solar_flare', 'cyber_breach', 'inflation'
+  };
+  forecast: ForecastModel | null;
+
   // Actions
   addEvent: (event: Omit<DisruptionEvent, 'id' | 'timestamp' | 'status'>) => void;
   resolveEvent: (id: string) => void;
@@ -96,6 +122,13 @@ interface SimulationState {
   removeEdge: (id: string) => void;
   toggleAutoResponse: () => void;
   runStrategyIteration: () => void;
+
+  // Chrono-Oracle & Chaos Actions
+  takeSnapshot: () => void;
+  jumpToTimeline: (index: number) => void;
+  triggerBlackSwan: (type: 'solar_flare' | 'cyber_breach' | 'inflation') => void;
+  toggleChaosMode: () => void;
+  runMonteCarlo: () => void;
 }
 
 const initialLocations: Location[] = [
@@ -132,6 +165,14 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
   treasury: 1000000, // $1M starting budget
   executionLogs: [],
   isAutoResponseActive: false,
+
+  // Chrono-Oracle & Chaos State
+  history: [],
+  chaosMode: {
+    isActive: false,
+    activeAnomalies: []
+  },
+  forecast: null,
 
   addEvent: (eventData) => set((state) => {
     const newEvent: DisruptionEvent = {
@@ -273,6 +314,103 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
       treasury: state.treasury - budgetImpact,
       globalRiskScore: Math.max(0, state.globalRiskScore - riskReduction),
       executionLogs: [...newLogs, ...state.executionLogs].slice(0, 50)
+    };
+  }),
+
+  takeSnapshot: () => set((state) => ({
+    history: [...state.history, {
+        timestamp: new Date(),
+        locations: JSON.parse(JSON.stringify(state.locations)),
+        routes: JSON.parse(JSON.stringify(state.routes)),
+        events: JSON.parse(JSON.stringify(state.events)),
+        globalRiskScore: state.globalRiskScore,
+        treasury: state.treasury,
+        executionLogs: JSON.parse(JSON.stringify(state.executionLogs))
+    }].slice(-20) // Keep last 20 snapshots
+  })),
+
+  jumpToTimeline: (index) => set((state) => {
+    const snapshot = state.history[index];
+    if (!snapshot) return state;
+
+    return {
+        locations: snapshot.locations,
+        routes: snapshot.routes,
+        events: snapshot.events,
+        globalRiskScore: snapshot.globalRiskScore,
+        treasury: snapshot.treasury,
+        executionLogs: snapshot.executionLogs,
+        history: state.history.slice(0, index + 1) // Rewind history too
+    };
+  }),
+
+  triggerBlackSwan: (type) => set((state) => {
+    const anomalies = [...state.chaosMode.activeAnomalies];
+    if (!anomalies.includes(type)) anomalies.push(type);
+
+    let extraRisk = 0;
+    
+    if (type === 'solar_flare') {
+        extraRisk = 30;
+    } else if (type === 'cyber_breach') {
+        extraRisk = 15;
+    } else if (type === 'inflation') {
+        // Handled in simulation loop logic if we were to hit it there
+    }
+
+    return {
+        chaosMode: { ...state.chaosMode, isActive: true, activeAnomalies: anomalies },
+        globalRiskScore: Math.min(100, state.globalRiskScore + extraRisk)
+    };
+  }),
+
+  toggleChaosMode: () => set((state) => ({
+    chaosMode: { ...state.chaosMode, isActive: !state.chaosMode.isActive }
+  })),
+
+  runMonteCarlo: () => set((state) => {
+    // Generate 50 hypothetical future paths
+    const paths = 50;
+    const horizon = 30; // 30 "ticks" forward
+    const results: number[] = [];
+    let insolvencyHits = 0;
+
+    for (let p = 0; p < paths; p++) {
+        let pathRisk = state.globalRiskScore;
+        let pathTreasury = state.treasury;
+        
+        for (let t = 0; t < horizon; t++) {
+            // Random events
+            if (Math.random() > 0.8) pathRisk += Math.random() * 10;
+            // Strategy mitigation (approximate)
+            if (state.isAutoResponseActive) {
+                const cost = 20000;
+                if (pathTreasury >= cost) {
+                    pathTreasury -= cost;
+                    pathRisk -= 2;
+                }
+            }
+            // Baseline decay/increase
+            pathRisk += (pathRisk * 0.05); 
+            if (pathTreasury <= 0) {
+                insolvencyHits++;
+                break;
+            }
+        }
+        results.push(Math.max(0, pathRisk));
+    }
+
+    const mean = results.reduce((a, b) => a + b, 0) / paths;
+    const sorted = [...results].sort((a, b) => a - b);
+
+    return {
+        forecast: {
+            meanRisk: mean,
+            worstCaseRisk: sorted[paths - 1],
+            bestCaseRisk: sorted[0],
+            insolvencyProbability: insolvencyHits / paths,
+            timeHorizonDays: horizon
+        }
     };
   })
 }));

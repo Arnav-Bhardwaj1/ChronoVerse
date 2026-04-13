@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Layers, MousePointer2, Plus, Play, Info, Save, Trash2 } from 'lucide-react';
 import { StrategyCanvas } from './StrategyCanvas';
 import { NodeLibrary } from './NodeLibrary';
+import { ChaosEngine } from './ChaosEngine';
 import { useSimulationStore } from '../../store/useSimulationStore';
 
 export const WarRoomView: React.FC = () => {
@@ -67,9 +68,11 @@ export const WarRoomView: React.FC = () => {
            </div>
         </div>
 
-        {/* Right Side: Logs & Props */}
-        <div className="w-80 border-l flex flex-col bg-slate-900/20 backdrop-blur-sm z-20" style={{ borderColor: 'rgba(148, 163, 184, 0.1)' }}>
           {/* Node Props */}
+          <div className="p-5 border-b flex-none overflow-y-auto" style={{ borderColor: 'rgba(148, 163, 184, 0.1)' }}>
+             <ChaosEngine />
+          </div>
+
           <div className="p-5 border-b flex-1 overflow-y-auto" style={{ borderColor: 'rgba(148, 163, 184, 0.1)' }}>
              <h3 className="text-xs font-bold text-secondary uppercase tracking-widest mb-4">Component Profile</h3>
              {selectedNodeId ? (
