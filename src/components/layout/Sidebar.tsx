@@ -1,5 +1,5 @@
 import React from 'react';
-import { Globe2, Activity, Zap, ShieldAlert, Settings, Cpu } from 'lucide-react';
+import { Globe2, Activity, Zap, ShieldAlert, Settings, Cpu, ShieldCheck, BarChart3 } from 'lucide-react';
 import { useSimulationStore } from '../../store/useSimulationStore';
 
 export const Sidebar: React.FC = () => {
@@ -14,6 +14,7 @@ export const Sidebar: React.FC = () => {
       </div>
 
       <nav className="flex-1 p-4 flex flex-col gap-2">
+        <div className="text-[10px] text-secondary font-bold uppercase tracking-wider mb-1 ml-2 opacity-50">Simulation</div>
         <SidebarItem 
           icon={<Activity size={20} />} 
           label="Live Map" 
@@ -27,6 +28,22 @@ export const Sidebar: React.FC = () => {
           onClick={() => setViewMode('war_room')}
           pulse={isAutoResponseActive}
         />
+        
+        <div className="text-[10px] text-secondary font-bold uppercase tracking-wider mb-1 mt-4 ml-2 opacity-50">Sentinel Core</div>
+        <SidebarItem 
+          icon={<ShieldCheck size={20} className="text-gold" />} 
+          label="Sentinel HQ" 
+          active={viewMode === 'sentinel_hq'} 
+          onClick={() => setViewMode('sentinel_hq')}
+        />
+        <SidebarItem 
+          icon={<BarChart3 size={20} className="text-cyan" />} 
+          label="Strategic Analysis" 
+          active={viewMode === 'sentinel_analysis'} 
+          onClick={() => setViewMode('sentinel_analysis')}
+        />
+
+        <div className="text-[10px] text-secondary font-bold uppercase tracking-wider mb-1 mt-4 ml-2 opacity-50">Operations</div>
         <SidebarItem icon={<Zap size={20} />} label="Simulations" />
         <SidebarItem icon={<ShieldAlert size={20} />} label="Risk Analysis" alertCount={activeEventsCount} />
       </nav>

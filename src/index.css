@@ -11,6 +11,10 @@
   --accent-green: #10b981;
   --accent-blue: #3b82f6;
 
+  --accent-cyan: #22d3ee;
+  --accent-gold: #fbbf24;
+  --accent-magenta: #d946ef;
+
   --border-color: rgba(148, 163, 184, 0.15);
   --border-highlight: rgba(245, 158, 11, 0.4);
 
@@ -116,5 +120,20 @@ h1, h2, h3, h4 {
 }
 .no-scrollbar {
   -ms-overflow-style: none;
-  scrollbar-width: none;
+@keyframes ticker {
+  0% { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
+}
+
+.animate-ticker {
+  animation: ticker 30s linear infinite;
+}
+
+.text-cyan { color: var(--accent-cyan); }
+.text-gold { color: var(--accent-gold); }
+.text-magenta { color: var(--accent-magenta); }
+
+.bg-dot-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 16px 16px;
 }
