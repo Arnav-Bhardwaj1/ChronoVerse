@@ -118,7 +118,6 @@ export const WarRoomView: React.FC = () => {
               <Save size={14} /> EXPORT TRANSCRIPT
             </button>
           </div>
-        </div>
       </div>
     </div>
   );

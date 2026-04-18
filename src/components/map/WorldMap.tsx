@@ -1,10 +1,13 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useMemo } from 'react';
 import Globe from 'react-globe.gl';
 import { useSimulationStore } from '../../store/useSimulationStore';
+import { useTacticalStore } from '../../store/useTacticalStore';
+import { TacticalUnitIcon } from './TacticalUnitIcon';
 
 export const WorldMap: React.FC = () => {
   const globeRef = useRef<any>();
   const { locations, routes } = useSimulationStore();
+  const { units } = useTacticalStore();
 
   useEffect(() => {
     if (globeRef.current) {
@@ -43,6 +46,20 @@ export const WorldMap: React.FC = () => {
     };
   }).filter(Boolean);
 
+  // Filter deployed units and attach coordinates
+  const deployedUnits = useMemo(() => {
+    return units
+      .filter(u => u.status === 'DEPLOYED' && u.locationId)
+      .map(u => {
+        const loc = locations.find(l => l.id === u.locationId);
+        return {
+          ...u,
+          lat: (loc?.lat || 0) + 2, // Offset slightly so it doesn't overlap perfectly with location dot
+          lng: (loc?.lng || 0) + 2
+        };
+      });
+  }, [units, locations]);
+
   return (
     <div className="w-full h-full" style={{ backgroundColor: 'var(--bg-primary)' }}>
       <Globe
@@ -58,7 +75,7 @@ export const WorldMap: React.FC = () => {
         pointAltitude={0.01}
         pointRadius={(d: any) => d.status === 'normal' ? 0.3 : 0.6}
         pointsMerge={false}
-        pointLabel={(d: any) => `<div style="background: rgba(15, 23, 42, 0.8); padding: 8px; border-radius: 4px; border: 1px solid rgba(148, 163, 184, 0.2); font-family: sans-serif; font-size: 12px;"><b>${d.name}</b><br/>Status: ${d.status.toUpperCase()}</div>`}
+        pointLabel={(d: any) => `<div style="background: rgba(15, 23, 42, 0.9); padding: 12px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.2); font-family: sans-serif; box-shadow: 0 10px 25px rgba(0,0,0,0.5);"><b style="color: #fff; font-size: 14px;">${d.name}</b><br/><div style="margin-top: 4px; color: #94a3b8; font-size: 11px; text-transform: uppercase; font-weight: 700;">Status: <span style="color: ${getMarkerColor(d.status)}">${d.status}</span></div></div>`}
         
         // Routes configuration
         arcsData={mapRoutes}
@@ -71,6 +88,24 @@ export const WorldMap: React.FC = () => {
         arcDashGap={0.2}
         arcDashAnimateTime={(d: any) => d.status === 'normal' ? 2000 : 5000}
         arcStroke={(d: any) => d.status === 'severed' ? 0.2 : (d.volume * 0.8)}
+
+        // Tactical Units Layer
+        htmlElementsData={deployedUnits}
+        htmlLat="lat"
+        htmlLng="lng"
+        htmlElement={(d: any) => {
+            const el = document.createElement('div');
+            // We use a container to host the react component
+            // But since this is a pure DOM function, we'll just render a placeholder or better, 
+            // use the actual component if we can mount it. 
+            // For simplicity in this demo, I'll create a DOM element that looks like the icon.
+            el.innerHTML = `<div style="transform: translate(-50%, -50%); pointer-events: auto;">
+                <div style="width: 24px; height: 24px; background: rgba(5, 8, 15, 0.8); border: 1px solid #22d3ee; border-radius: 6px; display: flex; items-center; justify-content: center; color: #22d3ee; box-shadow: 0 0 15px rgba(34, 211, 238, 0.5);">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
+                </div>
+            </div>`;
+            return el;
+        }}
       />
     </div>
   );

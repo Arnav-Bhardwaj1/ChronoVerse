@@ -7,58 +7,60 @@ export const Sidebar: React.FC = () => {
   const activeEventsCount = events.filter(e => e.status === 'active').length;
 
   return (
-    <aside className="w-64 h-full border-r flex flex-col" style={{ borderColor: 'var(--border-color)', background: 'rgba(15, 23, 42, 0.8)', backdropFilter: 'blur(20px)' }}>
-      <div className="p-6 border-b flex items-center gap-3" style={{ borderColor: 'var(--border-color)' }}>
-        <Globe2 className="text-amber" size={28} />
-        <h1 className="text-xl tracking-wider text-amber font-bold">ChronoVerse</h1>
+    <aside className="w-64 h-full border-r flex flex-col z-40" style={{ borderColor: 'var(--border-color)', background: 'rgba(5, 8, 15, 0.8)', backdropFilter: 'blur(40px)' }}>
+      <div className="p-8 border-b flex items-center gap-4 group cursor-pointer" style={{ borderColor: 'var(--border-color)' }}>
+        <div className="w-10 h-10 rounded-xl bg-amber/10 border border-amber/20 flex items-center justify-center group-hover:bg-amber/20 transition-all">
+          <Globe2 className="text-amber" size={24} />
+        </div>
+        <h1 className="text-lg tracking-tighter text-white font-black uppercase italic">ChronoVerse</h1>
       </div>
 
-      <nav className="flex-1 p-4 flex flex-col gap-2">
-        <div className="text-[10px] text-secondary font-bold uppercase tracking-wider mb-1 ml-2 opacity-50">Simulation</div>
+      <nav className="flex-1 p-4 flex flex-col gap-1.5 overflow-y-auto custom-scrollbar">
+        <div className="text-[10px] text-slate-500 font-bold uppercase tracking-[0.2em] mb-2 mt-2 ml-4 opacity-50">Simulation Hub</div>
         <SidebarItem 
-          icon={<Activity size={20} />} 
-          label="Live Map" 
+          icon={<Activity size={18} />} 
+          label="Live Network Map" 
           active={viewMode === 'live_map'} 
           onClick={() => setViewMode('live_map')}
         />
         <SidebarItem 
-          icon={<Cpu size={20} />} 
+          icon={<Cpu size={18} />} 
           label="Resilience Engine" 
           active={viewMode === 'war_room'} 
           onClick={() => setViewMode('war_room')}
           pulse={isAutoResponseActive}
         />
         
-        <div className="text-[10px] text-secondary font-bold uppercase tracking-wider mb-1 mt-4 ml-2 opacity-50">Sentinel Core</div>
+        <div className="text-[10px] text-slate-500 font-bold uppercase tracking-[0.2em] mb-2 mt-6 ml-4 opacity-50">Sentinel Defense</div>
         <SidebarItem 
-          icon={<ShieldCheck size={20} className="text-gold" />} 
+          icon={<ShieldCheck size={18} className="text-amber" />} 
           label="Sentinel HQ" 
           active={viewMode === 'sentinel_hq'} 
           onClick={() => setViewMode('sentinel_hq')}
         />
         <SidebarItem 
-          icon={<BarChart3 size={20} className="text-cyan" />} 
+          icon={<BarChart3 size={18} className="text-cyan" />} 
           label="Strategic Analysis" 
           active={viewMode === 'sentinel_analysis'} 
           onClick={() => setViewMode('sentinel_analysis')}
         />
 
-        <div className="text-[10px] text-secondary font-bold uppercase tracking-wider mb-1 mt-4 ml-2 opacity-50">Operations</div>
-        <SidebarItem icon={<Zap size={20} />} label="Simulations" />
-        <SidebarItem icon={<ShieldAlert size={20} />} label="Risk Analysis" alertCount={activeEventsCount} />
+        <div className="text-[10px] text-slate-500 font-bold uppercase tracking-[0.2em] mb-2 mt-6 ml-4 opacity-50">Administrative</div>
+        <SidebarItem icon={<Zap size={18} />} label="Operational Logs" />
+        <SidebarItem icon={<ShieldAlert size={18} />} label="Risk Assessment" alertCount={activeEventsCount} />
       </nav>
 
-      <div className="p-6 border-t" style={{ borderColor: 'var(--border-color)' }}>
-        <div className="mb-4">
-          <div className="flex justify-between text-sm mb-1">
-            <span className="text-secondary">Global Risk</span>
-            <span className={globalRiskScore > 50 ? 'text-red' : 'text-amber'}>{globalRiskScore}/100</span>
+      <div className="p-6 border-t bg-black/20" style={{ borderColor: 'var(--border-color)' }}>
+        <div className="mb-6">
+          <div className="flex justify-between text-[10px] mb-2 font-bold uppercase tracking-wider">
+            <span className="text-slate-500">Global Entropy</span>
+            <span className={globalRiskScore > 50 ? 'text-red-400' : 'text-amber'}>{globalRiskScore}%</span>
           </div>
-          <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(148, 163, 184, 0.2)' }}>
-             <div className="h-full" style={{ width: `${globalRiskScore}%`, backgroundColor: globalRiskScore > 50 ? 'var(--accent-red)' : 'var(--accent-amber)', transition: 'width 0.5s ease' }} />
+          <div className="w-full h-1 rounded-full overflow-hidden bg-white/5 border border-white/5 p-[1px]">
+             <div className="h-full rounded-full transition-all duration-700" style={{ width: `${globalRiskScore}%`, backgroundColor: globalRiskScore > 50 ? '#f87171' : '#fbbf24', boxShadow: globalRiskScore > 50 ? '0 0 10px #ef4444' : '0 0 10px #f59e0b' }} />
           </div>
         </div>
-        <SidebarItem icon={<Settings size={20} />} label="Settings" />
+        <SidebarItem icon={<Settings size={18} />} label="System Settings" />
       </div>
     </aside>
   );
