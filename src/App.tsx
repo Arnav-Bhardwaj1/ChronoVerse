@@ -9,10 +9,13 @@ import { SentinelHQ } from './components/sentinel/SentinelHQ';
 import { SentinelAnalysisView } from './components/sentinel/SentinelAnalysisView';
 import { useSimulationStore } from './store/useSimulationStore';
 import { useTacticalStore } from './store/useTacticalStore';
+import { useDigitalTwinStore } from './store/useDigitalTwinStore';
+import { DigitalTwinHQ } from './components/digital-twin/DigitalTwinHQ';
 
 function App() {
-  const { viewMode, isAutoResponseActive, runStrategyIteration } = useSimulationStore();
+  const { viewMode, isAutoResponseActive, runStrategyIteration, locations, routes, events, globalRiskScore } = useSimulationStore();
   const { updateTacticalLoop, isTacticalLoopActive } = useTacticalStore();
+  const { updateFlux, updateMacroState } = useDigitalTwinStore();
 
   // Strategy Execution Loop
   useEffect(() => {
@@ -49,6 +52,18 @@ function App() {
     return () => clearInterval(interval);
   }, []);
 
+  // Digital Twin Sync Loop
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (locations.length > 0) {
+        updateFlux(locations, routes, events);
+        updateMacroState(globalRiskScore);
+      }
+    }, 5000); // Update flux indices every 5s
+
+    return () => clearInterval(interval);
+  }, [locations, routes, events, globalRiskScore, updateFlux, updateMacroState]);
+
   // Main View Router
   const renderView = () => {
     switch (viewMode) {
@@ -78,6 +93,8 @@ function App() {
         return <SentinelHQ />;
       case 'sentinel_analysis':
         return <SentinelAnalysisView />;
+      case 'digital_twin':
+        return <DigitalTwinHQ />;
       default:
         return <WorldMap />;
     }

@@ -30,6 +30,12 @@ export const Sidebar: React.FC = () => {
           onClick={() => setViewMode('war_room')}
           pulse={isAutoResponseActive}
         />
+        <SidebarItem 
+          icon={<Zap size={18} className="text-sky-400" />} 
+          label="Digital Twin HQ" 
+          active={viewMode === 'digital_twin'} 
+          onClick={() => setViewMode('digital_twin')}
+        />
         
         <div className="text-[10px] text-slate-500 font-bold uppercase tracking-[0.2em] mb-2 mt-6 ml-4 opacity-50">Sentinel Defense</div>
         <SidebarItem 

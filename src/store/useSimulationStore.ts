@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 export type EventStatus = 'active' | 'resolved';
 export type EventType = 'weather' | 'geopolitical' | 'port_strike' | 'economic';
-export type ViewMode = 'live_map' | 'war_room' | 'sentinel_hq' | 'sentinel_analysis';
+export type ViewMode = 'live_map' | 'war_room' | 'sentinel_hq' | 'sentinel_analysis' | 'digital_twin';
 
 export interface Location {
   id: string;
