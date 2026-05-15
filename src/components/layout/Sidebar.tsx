@@ -1,5 +1,5 @@
 import React from 'react';
-import { Globe2, Activity, Zap, ShieldAlert, Settings, Cpu, ShieldCheck, BarChart3 } from 'lucide-react';
+import { Globe2, Activity, Zap, ShieldAlert, Settings, Cpu, ShieldCheck, BarChart3, Navigation } from 'lucide-react';
 import { useSimulationStore } from '../../store/useSimulationStore';
 
 export const Sidebar: React.FC = () => {
@@ -35,6 +35,12 @@ export const Sidebar: React.FC = () => {
           label="Digital Twin HQ" 
           active={viewMode === 'digital_twin'} 
           onClick={() => setViewMode('digital_twin')}
+        />
+        <SidebarItem 
+          icon={<Navigation size={18} className="text-purple-400" />} 
+          label="Aether Command" 
+          active={viewMode === 'aether_command'} 
+          onClick={() => setViewMode('aether_command')}
         />
         
         <div className="text-[10px] text-slate-500 font-bold uppercase tracking-[0.2em] mb-2 mt-6 ml-4 opacity-50">Sentinel Defense</div>

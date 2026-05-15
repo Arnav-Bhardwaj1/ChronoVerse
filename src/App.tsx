@@ -11,11 +11,14 @@ import { useSimulationStore } from './store/useSimulationStore';
 import { useTacticalStore } from './store/useTacticalStore';
 import { useDigitalTwinStore } from './store/useDigitalTwinStore';
 import { DigitalTwinHQ } from './components/digital-twin/DigitalTwinHQ';
+import { useAetherStore } from './store/useAetherStore';
+import { AetherCommandCenter } from './components/aether/AetherCommandCenter';
 
 function App() {
   const { viewMode, isAutoResponseActive, runStrategyIteration, locations, routes, events, globalRiskScore } = useSimulationStore();
   const { updateTacticalLoop, isTacticalLoopActive } = useTacticalStore();
   const { updateFlux, updateMacroState } = useDigitalTwinStore();
+  const { tick: aetherTick, initializeFleet } = useAetherStore();
 
   // Strategy Execution Loop
   useEffect(() => {
@@ -64,6 +67,16 @@ function App() {
     return () => clearInterval(interval);
   }, [locations, routes, events, globalRiskScore, updateFlux, updateMacroState]);
 
+  // Aether Fleet Loop
+  useEffect(() => {
+    initializeFleet();
+    const interval = setInterval(() => {
+      aetherTick();
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [initializeFleet, aetherTick]);
+
   // Main View Router
   const renderView = () => {
     switch (viewMode) {
@@ -95,6 +108,8 @@ function App() {
         return <SentinelAnalysisView />;
       case 'digital_twin':
         return <DigitalTwinHQ />;
+      case 'aether_command':
+        return <AetherCommandCenter />;
       default:
         return <WorldMap />;
     }
